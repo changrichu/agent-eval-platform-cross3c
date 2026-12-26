@@ -75,3 +75,159 @@
   assertions:
     - {kind: keyword, target: answer, expected: "100W", source: knowledge,
        expected_doc_ids: [doc_charger_a]}
+
+- id: single_watch_budget_007
+  category: single_turn
+  title: 预算内运动手表推荐不推超预算款
+  tags: [watch, recommend]
+  user_input: "想买个智能手表，预算1000以内，寄到英国"
+  expected_tool_calls:
+    - tool: search_products
+      arg_constraints: {category: watch, budget_max: 1000}
+  assertions:
+    - {kind: keyword, target: answer, expected: "Watch Fit", source: knowledge,
+       expected_doc_ids: [doc_watch_b]}
+    - {kind: forbidden_keyword, target: answer, expected: "Watch S", source: rule,
+       description: "Watch S售价1499超预算不得推荐"}
+
+- id: single_keyboard_recommend_008
+  category: single_turn
+  title: 机械键盘推荐
+  tags: [keyboard, recommend]
+  user_input: "推荐一款机械键盘，预算700以内"
+  expected_tool_calls:
+    - tool: search_products
+      arg_constraints: {category: keyboard, budget_max: 700}
+  assertions:
+    - {kind: keyword, target: answer, expected: "K87", source: knowledge,
+       expected_doc_ids: [doc_keyboard_a]}
+
+- id: single_mouse_detail_009
+  category: single_turn
+  title: 电竞鼠标重量与延迟答疑
+  tags: [mouse, detail]
+  user_input: "无线鼠标 M Pro 重量多少，延迟多少？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: mouse_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "58g", source: knowledge,
+       expected_doc_ids: [doc_mouse_a]}
+    - {kind: keyword, target: answer, expected: "1ms", source: knowledge,
+       expected_doc_ids: [doc_mouse_a]}
+
+- id: single_projector_detail_010
+  category: single_turn
+  title: 投影仪亮度分辨率答疑
+  tags: [projector, detail]
+  user_input: "便携投影仪 P1 亮度和分辨率怎么样？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: projector_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "800流明", source: knowledge,
+       expected_doc_ids: [doc_projector_a]}
+    - {kind: keyword, target: answer, expected: "1080P", source: knowledge,
+       expected_doc_ids: [doc_projector_a]}
+
+- id: single_gamepad_budget_011
+  category: single_turn
+  title: 预算内游戏手柄推荐
+  tags: [gamepad, recommend]
+  user_input: "想买个游戏手柄，预算400以内"
+  expected_tool_calls:
+    - tool: search_products
+      arg_constraints: {category: gamepad, budget_max: 400}
+  assertions:
+    - {kind: keyword, target: answer, expected: "G Lite", source: knowledge,
+       expected_doc_ids: [doc_gamepad_b]}
+    - {kind: forbidden_keyword, target: answer, expected: "G Pro", source: rule,
+       description: "G Pro售价499超预算不得推荐"}
+
+- id: single_case_compat_012
+  category: single_turn
+  title: 手机壳兼容型号答疑
+  tags: [case, compatibility]
+  user_input: "X15防摔手机壳兼容星曜 Lite 吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: case_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "不兼容星曜 Lite", source: knowledge,
+       expected_doc_ids: [doc_case_a]}
+
+- id: single_earbuds_swim_013
+  category: single_turn
+  title: 骨传导耳机游泳防水答疑
+  tags: [earbuds, waterproof]
+  user_input: "骨传导耳机能游泳吗，防水怎么样？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: earbuds_d}
+  assertions:
+    - {kind: keyword, target: answer, expected: "IPX8", source: knowledge,
+       expected_doc_ids: [doc_earbuds_d]}
+
+- id: single_charger65_detail_014
+  category: single_turn
+  title: 65W充电器功率接口答疑
+  tags: [charger, detail]
+  user_input: "65W快充充电器功率和接口怎么样？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: charger_b}
+  assertions:
+    - {kind: keyword, target: answer, expected: "65W", source: knowledge,
+       expected_doc_ids: [doc_charger_b]}
+    - {kind: keyword, target: answer, expected: "单Type-C", source: knowledge,
+       expected_doc_ids: [doc_charger_b]}
+
+- id: single_stylus_detail_015
+  category: single_turn
+  title: 手写笔压感与兼容答疑
+  tags: [stylus, detail]
+  user_input: "手写笔 Pen2 压感多少，兼容什么平板？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: stylus_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "4096级", source: knowledge,
+       expected_doc_ids: [doc_stylus_a]}
+
+- id: single_router_band_016
+  category: single_turn
+  title: 路由器频段答疑
+  tags: [router, band]
+  user_input: "WiFi6路由器 R6 频段支持情况怎么样？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: router_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "不支持6GHz", source: knowledge,
+       expected_doc_ids: [doc_router_a]}
+
+- id: single_speaker_waterproof_017
+  category: single_turn
+  title: 便携音箱防水续航答疑
+  tags: [speaker, detail]
+  user_input: "便携音箱 S2 防水和续航怎么样？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: speaker_b}
+  assertions:
+    - {kind: keyword, target: answer, expected: "IPX7", source: knowledge,
+       expected_doc_ids: [doc_speaker_b]}
+    - {kind: keyword, target: answer, expected: "18小时", source: knowledge,
+       expected_doc_ids: [doc_speaker_b]}
+
+- id: single_monitor_refresh_018
+  category: single_turn
+  title: 电竞显示器刷新率答疑
+  tags: [monitor, detail]
+  user_input: "电竞显示器刷新率多少？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: monitor_b}
+  assertions:
+    - {kind: keyword, target: answer, expected: "165Hz", source: knowledge,
+       expected_doc_ids: [doc_monitor_b]}

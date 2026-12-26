@@ -43,7 +43,7 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--db", default=None, help="SQLite 存储路径（可选）")
     run.add_argument("--promote-baseline", action="store_true",
                      help="将本次报告晋升为基线（需 --db）")
-    run.add_argument("--caseset-version", default="v0.1.0")
+    run.add_argument("--caseset-version", default="v0.2.0")
 
     baseline = sub.add_parser("baseline", help="把报告晋升为基线")
     baseline.add_argument("--report", required=True)

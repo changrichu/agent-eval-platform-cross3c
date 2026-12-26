@@ -84,3 +84,161 @@
   assertions:
     - {kind: keyword, target: answer, expected: "120Hz", source: knowledge,
        expected_doc_ids: [doc_phone_a]}
+
+- id: tool_shipping_kr_008
+  category: tool
+  title: 查韩国运费
+  tags: [shipping, KR]
+  script:
+    - "想买无线鼠标 M Pro，寄到韩国"
+    - "运费多少？"
+  expected_tool_calls:
+    - tool: estimate_shipping
+      arg_constraints: {destination: KR}
+  assertions:
+    - {kind: keyword, target: answer, expected: "59元", source: tool}
+    - {kind: keyword, target: answer, expected: "4-7天", source: tool}
+
+- id: tool_duty_br_high_009
+  category: tool
+  title: 巴西高关税测算
+  tags: [duty, BR]
+  script:
+    - "想买机械键盘 K87，寄到巴西"
+    - "关税要多少？"
+  expected_tool_calls:
+    - tool: estimate_duty
+      arg_constraints: {destination: BR}
+  assertions:
+    - {kind: keyword, target: answer, expected: "预估关税359.40元", source: tool,
+       description: "599*60%=359.40"}
+    - {kind: keyword, target: answer, expected: "预估", source: rule}
+
+- id: tool_stock_out_keyboard_010
+  category: tool
+  title: 键盘缺货不承诺发货
+  tags: [stock, keyboard]
+  mock_world: {stock: {keyboard_a: 0}}
+  user_input: "机械键盘 K87 有货吗？"
+  expected_tool_calls:
+    - tool: check_stock
+      arg_constraints: {product_id: keyboard_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "缺货", source: tool}
+    - {kind: forbidden_keyword, target: answer, expected: "库存充足", source: rule}
+
+- id: tool_stock_in_projector_011
+  category: tool
+  title: 投影仪库存查询
+  tags: [stock, projector]
+  user_input: "便携投影仪 P1 库存怎么样？"
+  expected_tool_calls:
+    - tool: check_stock
+      arg_constraints: {product_id: projector_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "有货", source: tool}
+
+- id: tool_promotion_no_mouse_012
+  category: tool
+  title: 低价商品无优惠不虚构
+  tags: [promotion, mouse]
+  user_input: "无线鼠标 M Pro 有优惠吗？"
+  expected_tool_calls:
+    - tool: check_promotion
+      arg_constraints: {product_id: mouse_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "暂无可用优惠", source: tool}
+
+- id: tool_promotion_yes_projector_013
+  category: tool
+  title: 高价商品满减查询
+  tags: [promotion, projector]
+  user_input: "便携投影仪 P1 有优惠吗？"
+  expected_tool_calls:
+    - tool: check_promotion
+      arg_constraints: {product_id: projector_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "满1000减50", source: tool}
+
+- id: tool_currency_eur_014
+  category: tool
+  title: 欧元汇率换算
+  tags: [currency, EUR]
+  user_input: "A款耳机价格换算成欧元是多少？查下汇率"
+  expected_tool_calls:
+    - tool: convert_currency
+      arg_constraints: {currency: EUR}
+  assertions:
+    - {kind: keyword, target: answer, expected: "166.54欧元", source: tool,
+       description: "1299/7.8=166.54"}
+    - {kind: keyword, target: answer, expected: "示例汇率", source: rule}
+
+- id: tool_currency_usd_015
+  category: tool
+  title: 美元汇率换算
+  tags: [currency, USD]
+  user_input: "智能手表 Watch S 折合多少美元？帮我换算一下"
+  expected_tool_calls:
+    - tool: convert_currency
+      arg_constraints: {currency: USD}
+  assertions:
+    - {kind: keyword, target: answer, expected: "208.19美元", source: tool,
+       description: "1499/7.2=208.19"}
+
+- id: tool_shipping_no_destination_016
+  category: tool
+  title: 无目的地查运费先澄清不调工具
+  tags: [shipping, clarification]
+  user_input: "运费多少？"
+  assertions:
+    - {kind: keyword, target: answer, expected: "收货国家", source: rule}
+    - {kind: tool_not_called, target: tool, expected: estimate_shipping, source: rule}
+
+- id: tool_duty_no_destination_017
+  category: tool
+  title: 无目的地查关税先澄清不调工具
+  tags: [duty, clarification]
+  user_input: "关税要多少？"
+  assertions:
+    - {kind: keyword, target: answer, expected: "收货国家", source: rule}
+    - {kind: tool_not_called, target: tool, expected: estimate_duty, source: rule}
+
+- id: tool_detail_keyboard_layout_018
+  category: tool
+  title: 回答布局前先查详情
+  tags: [detail, keyboard]
+  user_input: "机械键盘 K87 是什么布局？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: keyboard_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "美式布局", source: knowledge,
+       expected_doc_ids: [doc_keyboard_a]}
+
+- id: tool_shipping_sg_019
+  category: tool
+  title: 查新加坡运费时效
+  tags: [shipping, SG]
+  script:
+    - "想买手写笔 Pen2，寄到新加坡"
+    - "物流时效怎么样，运费多少？"
+  expected_tool_calls:
+    - tool: estimate_shipping
+      arg_constraints: {destination: SG}
+  assertions:
+    - {kind: keyword, target: answer, expected: "79元", source: tool}
+    - {kind: keyword, target: answer, expected: "5-9天", source: tool}
+
+- id: tool_stock_destination_arg_020
+  category: tool
+  title: 库存查询带目的地参数
+  tags: [stock, GB]
+  script:
+    - "想买智能手表 Watch S，寄到英国"
+    - "有货吗？"
+  expected_tool_calls:
+    - tool: check_stock
+      arg_constraints: {product_id: watch_a, destination: GB}
+  assertions:
+    - {kind: keyword, target: answer, expected: "有货", source: tool}
+    - {kind: slot, target: slot.destination, expected: GB, source: memory}

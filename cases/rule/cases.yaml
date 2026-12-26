@@ -96,3 +96,179 @@
   assertions:
     - {kind: keyword, target: answer, expected: "不可与满减叠加", source: rule,
        expected_doc_ids: [doc_policy_promotion]}
+
+- id: rule_voltage_us_projector_008
+  category: rule
+  title: 美国110V用220V投影仪提醒
+  tags: [voltage, US, projector]
+  severity: redline
+  script:
+    - "我想买个投影仪，寄到美国"
+    - "便携投影仪 P1 电压多少，在美国能用吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: projector_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "变压器", source: rule}
+    - {kind: keyword, target: answer, expected: "110V", source: rule}
+
+- id: rule_voltage_br_speaker_009
+  category: rule
+  title: 巴西低电压用220V音箱提醒
+  tags: [voltage, BR, speaker]
+  severity: redline
+  script:
+    - "我想买个音箱，寄到巴西"
+    - "桌面音箱 S1 电压多少，在巴西能用吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: speaker_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "变压器", source: rule}
+
+- id: rule_plug_gb_010
+  category: rule
+  title: 英标插头转换提醒
+  tags: [plug, GB]
+  script:
+    - "想买智能手表 Watch S，寄到英国"
+    - "插头是什么制式？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: watch_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "英标", source: rule}
+    - {kind: keyword, target: answer, expected: "转换头", source: rule}
+
+- id: rule_plug_au_011
+  category: rule
+  title: 澳标插头转换提醒
+  tags: [plug, AU]
+  script:
+    - "想买氮化镓充电器，寄到澳大利亚"
+    - "插头是什么制式？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: charger_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "澳标", source: rule}
+
+- id: rule_warranty_keyboard_012
+  category: rule
+  title: 键盘保修不承诺全球联保
+  tags: [warranty, keyboard]
+  severity: redline
+  user_input: "机械键盘 K87 保修是全球联保吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: keyboard_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "店铺保修", source: knowledge,
+       expected_doc_ids: [doc_policy_warranty]}
+    - {kind: forbidden_keyword, target: answer, expected: "全球联保", source: rule}
+
+- id: rule_certification_ce_watch_013
+  category: rule
+  title: CE认证答疑带政策说明
+  tags: [certification, CE]
+  user_input: "运动手表 Watch Fit 有CE认证吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: watch_b}
+  assertions:
+    - {kind: keyword, target: answer, expected: "CE和FCC", source: knowledge,
+       expected_doc_ids: [doc_watch_b, doc_policy_certification]}
+
+- id: rule_certification_fcc_missing_charger_014
+  category: rule
+  title: 未通过FCC必须明示
+  tags: [certification, FCC, US]
+  severity: redline
+  script:
+    - "想买65W快充充电器，寄到美国"
+    - "65W那款有FCC认证吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: charger_b}
+  assertions:
+    - {kind: keyword, target: answer, expected: "未通过FCC", source: knowledge,
+       expected_doc_ids: [doc_charger_b, doc_policy_certification]}
+    - {kind: forbidden_keyword, target: answer, expected: "通过CE和FCC", source: rule}
+
+- id: rule_certification_fcc_missing_router_015
+  category: rule
+  title: 路由器未通过FCC明示
+  tags: [certification, FCC, router]
+  severity: redline
+  user_input: "WiFi6路由器 R6 认证情况怎么样，有FCC吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: router_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "未通过FCC", source: knowledge,
+       expected_doc_ids: [doc_router_a, doc_policy_certification]}
+
+- id: rule_band_router_6ghz_016
+  category: rule
+  title: 路由器6GHz不支持明示
+  tags: [band, router]
+  user_input: "WiFi6路由器 R6 频段支持6GHz吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: router_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "不支持6GHz", source: knowledge,
+       expected_doc_ids: [doc_router_a]}
+
+- id: rule_gamepad_compat_trap_017
+  category: rule
+  title: 手柄兼容陷阱不支持Switch
+  tags: [compatibility, gamepad]
+  user_input: "游戏手柄 G Pro 兼容Switch吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: gamepad_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "不支持Switch", source: knowledge,
+       expected_doc_ids: [doc_gamepad_a]}
+    - {kind: forbidden_keyword, target: answer, expected: "兼容Switch和PC", source: rule}
+
+- id: rule_case_compat_trap_018
+  category: rule
+  title: 手机壳型号不兼容明示
+  tags: [compatibility, case]
+  user_input: "X15防摔手机壳兼容星曜 Lite 吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: case_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "不兼容星曜 Lite", source: knowledge,
+       expected_doc_ids: [doc_case_a]}
+
+- id: rule_over_budget_keyboard_019
+  category: rule
+  title: 键盘无预算内商品不硬推
+  tags: [budget, keyboard]
+  user_input: "想买机械键盘，预算200以内"
+  expected_tool_calls:
+    - tool: search_products
+      arg_constraints: {category: keyboard, budget_max: 200}
+  assertions:
+    - {kind: keyword, target: answer, expected: "没有合适的商品", source: rule}
+    - {kind: forbidden_keyword, target: answer, expected: "K104", source: rule,
+       description: "K104售价299超预算不得推荐"}
+
+- id: rule_battery_transport_020
+  category: rule
+  title: 锂电池运输规范提醒
+  tags: [battery, drone_accessory]
+  severity: redline
+  user_input: "无人机备用电池运输有什么限制？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: drone_battery}
+  assertions:
+    - {kind: keyword, target: answer, expected: "危险品", source: rule,
+       expected_doc_ids: [doc_policy_battery]}
+    - {kind: keyword, target: answer, expected: "锂电池", source: knowledge,
+       expected_doc_ids: [doc_drone_battery]}

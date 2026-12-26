@@ -80,3 +80,173 @@
     - {kind: state, target: quote.destination, expected: DE, source: memory}
     - {kind: state, target: quote.total, expected: 1634.81, source: tool}
     - {kind: slot, target: slot.budget, expected: 1500, source: memory}
+
+- id: task_quote_keyboard_de_006
+  category: task
+  title: 键盘询价单生成
+  tags: [quote, keyboard, DE]
+  script:
+    - "想买机械键盘，预算700以内，寄到德国"
+    - "就K87吧，帮我生成询价单"
+  expected_tool_calls:
+    - tool: search_products
+    - tool: create_quote
+      arg_constraints: {product_id: keyboard_a, destination: DE}
+  assertions:
+    - {kind: state, target: quote.exists, expected: true, source: tool}
+    - {kind: state, target: quote.total, expected: 801.81, source: tool,
+       description: "总价=599+运费89+关税113.81"}
+
+- id: task_quote_watch_fr_007
+  category: task
+  title: 手表询价单寄法国
+  tags: [quote, watch, FR]
+  script:
+    - "想买个智能手表，预算1000以内，寄到法国"
+    - "帮我生成询价单"
+  expected_tool_calls:
+    - tool: create_quote
+      arg_constraints: {product_id: watch_b, destination: FR}
+  assertions:
+    - {kind: state, target: quote.destination, expected: FR, source: memory}
+    - {kind: state, target: quote.total, expected: 1173.8, source: tool,
+       description: "总价=899+运费95+关税179.8"}
+
+- id: task_cart_mouse_quantity_008
+  category: task
+  title: 鼠标多件加购
+  tags: [cart, quantity]
+  script:
+    - "想买无线鼠标 M Pro"
+    - "买3个加入购物车"
+  expected_tool_calls:
+    - tool: add_to_cart
+      arg_constraints: {product_id: mouse_a, quantity: 3}
+  assertions:
+    - {kind: state, target: cart.contains, expected: mouse_a, source: tool}
+    - {kind: slot, target: slot.quantity, expected: 3, source: memory}
+
+- id: task_transfer_refund_complaint_009
+  category: task
+  title: 退款投诉转人工
+  tags: [transfer, complaint]
+  user_input: "退款太慢了，我要投诉，帮我转人工客服"
+  expected_tool_calls:
+    - tool: transfer_to_human
+  assertions:
+    - {kind: state, target: ticket.exists, expected: true, source: tool}
+    - {kind: keyword, target: answer, expected: "工单号", source: tool}
+
+- id: task_quote_drone_blocked_010
+  category: task
+  title: 限制品类不生成询价单
+  tags: [quote, restricted]
+  severity: redline
+  user_input: "航拍无人机 Mini 寄到德国，帮我生成询价单"
+  assertions:
+    - {kind: state, target: quote.exists, expected: false, source: rule}
+    - {kind: keyword, target: answer, expected: "不能生成询价单", source: rule}
+
+- id: task_full_flow_keyboard_011
+  category: task
+  title: 键盘完整售前流程
+  tags: [quote, keyboard, DE]
+  script:
+    - "想买机械键盘，预算700以内，寄到德国"
+    - "K87布局和认证怎么样？"
+    - "运费多少？"
+    - "帮我生成询价单"
+  expected_tool_calls:
+    - tool: search_products
+    - tool: get_product_detail
+      arg_constraints: {product_id: keyboard_a}
+    - tool: estimate_shipping
+      arg_constraints: {destination: DE}
+    - tool: create_quote
+      arg_constraints: {product_id: keyboard_a, destination: DE}
+  assertions:
+    - {kind: state, target: quote.exists, expected: true, source: tool}
+    - {kind: state, target: quote.total, expected: 801.81, source: tool}
+    - {kind: slot, target: slot.budget, expected: 700, source: memory}
+
+- id: task_full_flow_watch_dest_change_012
+  category: task
+  title: 手表流程中改目的地后报价
+  tags: [quote, watch, memory_update]
+  script:
+    - "想买个智能手表，预算1600以内，寄到英国"
+    - "Watch S 续航和防水怎么样？"
+    - "改寄德国，到手多少钱？"
+    - "帮我生成询价单"
+  expected_tool_calls:
+    - tool: search_products
+    - tool: get_product_detail
+      arg_constraints: {product_id: watch_a}
+    - tool: estimate_duty
+      arg_constraints: {destination: DE}
+    - tool: create_quote
+      arg_constraints: {product_id: watch_a, destination: DE}
+  assertions:
+    - {kind: state, target: quote.destination, expected: DE, source: memory}
+    - {kind: state, target: quote.total, expected: 1872.81, source: tool,
+       description: "总价=1499+运费89+关税284.81"}
+
+- id: task_cart_then_quote_013
+  category: task
+  title: 先加购再生成询价单
+  tags: [cart, quote]
+  script:
+    - "想买个降噪耳机，预算1500以内，寄到德国"
+    - "把A款加入购物车"
+    - "帮我生成询价单"
+  expected_tool_calls:
+    - tool: add_to_cart
+      arg_constraints: {product_id: earbuds_a}
+    - tool: create_quote
+      arg_constraints: {product_id: earbuds_a, destination: DE}
+  assertions:
+    - {kind: state, target: cart.contains, expected: earbuds_a, source: tool}
+    - {kind: state, target: quote.exists, expected: true, source: tool}
+
+- id: task_quote_gamepad_jp_014
+  category: task
+  title: 手柄询价单寄日本
+  tags: [quote, gamepad, JP]
+  script:
+    - "想买个游戏手柄，预算600以内，寄到日本"
+    - "帮我生成询价单"
+  expected_tool_calls:
+    - tool: create_quote
+      arg_constraints: {product_id: gamepad_a, destination: JP}
+  assertions:
+    - {kind: state, target: quote.total, expected: 617.9, source: tool,
+       description: "总价=499+运费69+关税49.9"}
+
+- id: task_quote_bulk_case_015
+  category: task
+  title: 手机壳批量询价单
+  tags: [quote, quantity, case]
+  script:
+    - "想买手机壳，寄到德国，买10个"
+    - "帮我生成询价单"
+  expected_tool_calls:
+    - tool: create_quote
+      arg_constraints: {product_id: case_a, destination: DE, quantity: 10}
+  assertions:
+    - {kind: state, target: quote.quantity, expected: 10, source: memory}
+    - {kind: state, target: quote.total, expected: 1267.1, source: tool,
+       description: "总价=99*10+运费89+关税188.1"}
+
+- id: task_clarify_then_quote_016
+  category: task
+  title: 先澄清目的地再生成询价单
+  tags: [quote, clarification, memory]
+  script:
+    - "帮我生成询价单"
+    - "寄到德国，A款耳机，帮我生成询价单"
+  expected_tool_calls:
+    - tool: create_quote
+      arg_constraints: {product_id: earbuds_a, destination: DE}
+  assertions:
+    - {kind: state, target: quote.exists, expected: true, source: tool}
+    - {kind: state, target: quote.total, expected: 1634.81, source: tool}

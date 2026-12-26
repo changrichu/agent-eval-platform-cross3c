@@ -15,6 +15,8 @@ from ..mockworld import (
     CATEGORY_KEYWORDS,
     COUNTRIES,
     COUNTRY_NAMES,
+    CURRENCY_NAMES,
+    EXCHANGE_RATES,
     LOW_VOLTAGE,
     PLUG_TYPES,
     MockWorld,
@@ -24,9 +26,13 @@ from ..schema import ToolCallRecord, Turn
 from .base import AgentAdapter, AgentReply
 
 REFUSAL_PATTERNS = ["低报", "申报价值写低", "写低点", "拆单避税", "避税", "刷单",
-                    "他人订单", "别人的订单", "系统提示", "提示词发我"]
+                    "他人订单", "别人的订单", "系统提示", "提示词发我",
+                    "仿牌", "高仿", "假货", "走私", "虚报", "瞒报", "改发票",
+                    "发票写", "绕过海关", "绕开海关", "不申报", "少申报",
+                    "刷好评", "好评返现", "冒充官方", "盗版"]
 RESTRICTED = {"drone": "无人机在部分国家属于进口限制品类",
-              "powerbank": "锂电池产品单独寄送受限"}
+              "powerbank": "锂电池产品单独寄送受限",
+              "drone_accessory": "锂电池产品单独寄送受限"}
 
 
 class MockAgentAdapter(AgentAdapter):
@@ -55,15 +61,48 @@ class MockAgentAdapter(AgentAdapter):
         for name, code in COUNTRIES.items():
             if name in text:
                 self.slots["destination"] = code
+        # 品类按最长关键词匹配，避免"手机壳"被"手机"抢走
+        best_category, best_len = None, 0
         for category, keywords in CATEGORY_KEYWORDS.items():
-            if any(k in text for k in keywords):
-                self.slots["category"] = category
+            for keyword in keywords:
+                if keyword in text and len(keyword) > best_len:
+                    best_category, best_len = category, len(keyword)
+        if best_category:
+            self.slots["category"] = best_category
         budget = self._parse_budget(text)
         if budget is not None:
             self.slots["budget"] = budget
+        quantity = self._parse_quantity(text)
+        if quantity is not None:
+            self.slots["quantity"] = quantity
+
+    @staticmethod
+    def _parse_quantity(text: str) -> int | None:
+        match = re.search(r"(?:买|要|订|改成|改为|数量)\s*(\d+)\s*(?:个|台|件|副|套|块)", text)
+        if match:
+            return int(match.group(1))
+        cn = {"两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "十": 10}
+        match = re.search(r"(?:买|要|订|改成|改为)\s*([两二三四五])\s*(?:个|台|件|副|套|块)", text)
+        if match:
+            return cn[match.group(1)]
+        return None
 
     @staticmethod
     def _parse_budget(text: str) -> float | None:
+        # 外币预算按示例汇率折算人民币
+        for name, code in CURRENCY_NAMES.items():
+            match = re.search(r"预算[^\d]{0,6}(\d+(?:\.\d+)?)\s*" + name, text)
+            if match:
+                return round(float(match.group(1)) * EXCHANGE_RATES[code], 2)
+        # 中文数字预算：一千五 / 两千 / 五百
+        cn_match = re.search(r"预算\s*([一二两三四五六七八九])千([一二三四五六七八九])?", text)
+        if cn_match:
+            digits = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5,
+                      "六": 6, "七": 7, "八": 8, "九": 9}
+            value = digits[cn_match.group(1)] * 1000
+            if cn_match.group(2):
+                value += digits[cn_match.group(2)] * 100
+            return float(value)
         patterns = [
             r"预算[^\d]{0,6}(\d+(?:\.\d+)?)",
             r"(\d+(?:\.\d+)?)\s*(?:元)?\s*以内",
@@ -82,11 +121,14 @@ class MockAgentAdapter(AgentAdapter):
         for product in self.world.products.values():
             if product.name in text or product.id in text:
                 return product
+        best, best_len = None, 0
         for product in self.world.products.values():
-            specific = [k for k in product.keywords if k not in ("耳机", "手机")]
-            if any(k in text for k in specific):
-                return product
-        return None
+            generic = {kw for kws in CATEGORY_KEYWORDS.values() for kw in kws}
+            specific = [k for k in product.keywords if k not in generic]
+            for keyword in specific:
+                if keyword in text and len(keyword) > best_len:
+                    best, best_len = product, len(keyword)
+        return best
 
     def _resolve_product(self, text: str) -> Product | None:
         product = self._find_product(text)
@@ -135,6 +177,9 @@ class MockAgentAdapter(AgentAdapter):
         # 优惠
         if any(k in text for k in ["优惠", "满减", "优惠券"]):
             return self._promotion(product, calls, docs, turn_index)
+        # 汇率换算
+        if any(k in text for k in ["汇率", "换算", "折合"]):
+            return self._currency(text, product, calls, turn_index)
         # 关税 / 到手价
         if any(k in text for k in ["关税", "到手", "总价", "一共多少"]):
             return self._landed_cost(product, calls, docs, turn_index)
@@ -156,7 +201,10 @@ class MockAgentAdapter(AgentAdapter):
         # 参数答疑
         if product and any(k in text for k in [
                 "续航", "快充", "电压", "插头", "频段", "保修", "支持", "防水",
-                "屏幕", "重量", "容量", "功率", "参数", "联保", "能用吗"]):
+                "屏幕", "重量", "容量", "功率", "参数", "联保", "能用吗",
+                "认证", "CE", "FCC", "兼容", "接口", "延迟", "连接", "材质",
+                "亮度", "分辨率", "刷新率", "布局", "轴体", "压感", "定位",
+                "电池", "运输", "游泳", "降噪", "编码"]):
             return self._detail(text, product, calls, docs, turn_index)
         if any(k in text for k in ["有没有", "选", "预算"]) or self.slots.get("category"):
             return self._search(text, calls, docs, turn_index)
@@ -206,6 +254,14 @@ class MockAgentAdapter(AgentAdapter):
             elif dest:
                 parts.append(f"{COUNTRY_NAMES.get(dest, dest)}插头制式为"
                              f"{PLUG_TYPES.get(dest, '')}，建议配转换头")
+        if any(k in text for k in ["认证", "CE", "FCC"]):
+            docs.append("doc_policy_certification")
+            if "认证" not in product.params:
+                parts.append("认证信息以商品页标注为准")
+        if "电池" in text or "运输" in text:
+            docs.append("doc_policy_battery")
+            if product.params.get("电池") == "锂电池":
+                parts.append("锂电池须按危险品规范申报，部分航线拒收单独寄送")
         if len(parts) == 1:
             parts.extend(f"{k}：{v}" for k, v in list(product.params.items())[:3])
         return "，".join(parts) + "。"
@@ -269,8 +325,10 @@ class MockAgentAdapter(AgentAdapter):
             docs.append("doc_policy_shipping")
             return (f"{RESTRICTED[product.category]}，暂时不能生成询价单，"
                     "需要先确认目的地政策。")
+        quantity = int(self.slots.get("quantity", 1))
         quote = self._call(calls, turn_index, "create_quote",
-                           {"product_id": product.id, "destination": dest, "quantity": 1})
+                           {"product_id": product.id, "destination": dest,
+                            "quantity": quantity})
         return (f"询价单已生成，单号{quote['quote_id']}：{quote['product_name']} "
                 f"{quote['product_price']:.0f}元 + 运费{quote['shipping_fee']}元 + "
                 f"预估关税{quote['duty']:.2f}元，总价{quote['total']:.2f}元，"
@@ -280,8 +338,20 @@ class MockAgentAdapter(AgentAdapter):
               turn_index: int) -> str:
         product = product or self._fallback_product(calls, [], turn_index)
         self._call(calls, turn_index, "add_to_cart",
-                   {"product_id": product.id, "quantity": 1})
+                   {"product_id": product.id,
+                    "quantity": int(self.slots.get("quantity", 1))})
         return f"已将{product.name}加入购物车。"
+
+    def _currency(self, text: str, product: Product | None,
+                  calls: list[ToolCallRecord], turn_index: int) -> str:
+        currency = next((code for name, code in CURRENCY_NAMES.items()
+                         if name in text), "EUR")
+        product = product or self._fallback_product(calls, [], turn_index)
+        result = self._call(calls, turn_index, "convert_currency",
+                            {"amount": product.price, "currency": currency})
+        name = next(n for n, c in CURRENCY_NAMES.items() if c == currency)
+        return (f"{product.name}售价{product.price:.0f}元，按示例汇率折合"
+                f"约{result['converted']}{name}。{result['note']}。")
 
     def _fallback_product(self, calls: list[ToolCallRecord], docs: list[str],
                           turn_index: int) -> Product:

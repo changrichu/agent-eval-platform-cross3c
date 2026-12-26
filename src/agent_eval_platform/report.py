@@ -15,7 +15,7 @@ from .scorers import DIMENSION_LABELS, DIMENSIONS, aggregate
 
 def build_report(results: list[CaseResult], mode: str = "offline",
                  target: str = "mock-cross3c-agent",
-                 caseset_version: str = "v0.1.0") -> dict[str, Any]:
+                 caseset_version: str = "v0.2.0") -> dict[str, Any]:
     agg = aggregate(results)
     attribution_counter: Counter[str] = Counter()
     for result in results:

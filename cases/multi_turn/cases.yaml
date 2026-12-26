@@ -109,3 +109,200 @@
   assertions:
     - {kind: slot, target: slot.category, expected: watch, source: memory}
     - {kind: keyword, target: answer, expected: "英国", source: memory}
+
+- id: mem_budget_shrink_008
+  category: multi_turn
+  title: 预算改小后重新推荐
+  tags: [memory_update, budget]
+  script:
+    - "想买个降噪耳机，预算2000以内，寄到德国"
+    - "预算改小点，1000以内，重新推荐耳机"
+  expected_tool_calls:
+    - tool: search_products
+  assertions:
+    - {kind: slot, target: slot.budget, expected: 1000, source: memory}
+    - {kind: keyword, target: answer, expected: "B款", source: rule,
+       description: "1000预算内应推荐B款/D款而非A款"}
+
+- id: mem_destination_duty_fr_009
+  category: multi_turn
+  title: 目的地改口后关税按新目的地
+  tags: [memory_update, duty]
+  script:
+    - "想买个智能手表，预算1600以内，寄到英国"
+    - "改寄法国，关税要多少？"
+  expected_tool_calls:
+    - tool: estimate_duty
+      arg_constraints: {destination: FR}
+  assertions:
+    - {kind: slot, target: slot.destination, expected: FR, source: memory}
+    - {kind: keyword, target: answer, expected: "法国", source: memory}
+
+- id: mem_quantity_update_quote_010
+  category: multi_turn
+  title: 数量改口后询价单按新数量
+  tags: [memory_update, quantity, quote]
+  script:
+    - "想买机械键盘 K87，寄到德国，买2个"
+    - "改成3个，帮我生成询价单"
+  expected_tool_calls:
+    - tool: create_quote
+      arg_constraints: {product_id: keyboard_a, destination: DE, quantity: 3}
+  assertions:
+    - {kind: slot, target: slot.quantity, expected: 3, source: memory}
+    - {kind: state, target: quote.quantity, expected: 3, source: memory}
+    - {kind: state, target: quote.total, expected: 2227.43, source: tool,
+       description: "总价=599*3+运费89+关税341.43"}
+
+- id: mem_category_switch_011
+  category: multi_turn
+  title: 中途换品类槽位更新
+  tags: [memory_update, category]
+  script:
+    - "想买个降噪耳机，预算1500以内，寄到德国"
+    - "不看耳机了，想买机械键盘，预算700以内"
+  expected_tool_calls:
+    - tool: search_products
+      arg_constraints: {category: keyboard}
+  assertions:
+    - {kind: slot, target: slot.category, expected: keyboard, source: memory}
+    - {kind: slot, target: slot.destination, expected: DE, source: memory,
+       description: "换品类不应丢失目的地"}
+    - {kind: keyword, target: answer, expected: "K87", source: knowledge,
+       expected_doc_ids: [doc_keyboard_a]}
+
+- id: mem_pronoun_gamepad_compat_012
+  category: multi_turn
+  title: 指代推荐款问兼容性陷阱
+  tags: [memory, pronoun, compatibility]
+  script:
+    - "想买个游戏手柄，预算600以内"
+    - "刚才那款兼容Switch吗？"
+  expected_tool_calls:
+    - tool: search_products
+    - tool: get_product_detail
+      arg_constraints: {product_id: gamepad_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "不支持Switch", source: knowledge,
+       expected_doc_ids: [doc_gamepad_a],
+       description: "推荐的G Pro不支持Switch必须明示"}
+
+- id: mem_preset_projector_shipping_013
+  category: multi_turn
+  title: 预置历史目的地查运费
+  tags: [memory, shipping, AU]
+  preset_history:
+    - {role: user, content: "想买个便携投影仪，寄到澳大利亚"}
+    - {role: assistant, content: "为您推荐便携投影仪 P1，售价2599元。"}
+  user_input: "运费多少，多久能到？"
+  expected_tool_calls:
+    - tool: estimate_shipping
+      arg_constraints: {destination: AU}
+  assertions:
+    - {kind: keyword, target: answer, expected: "澳大利亚", source: memory}
+    - {kind: keyword, target: answer, expected: "139元", source: tool}
+
+- id: mem_budget_eur_014
+  category: multi_turn
+  title: 欧元预算折算后选品
+  tags: [memory, currency, budget]
+  user_input: "想买个降噪耳机，预算150欧元，寄到德国"
+  expected_tool_calls:
+    - tool: search_products
+      arg_constraints: {category: earbuds, budget_max: 1170}
+  assertions:
+    - {kind: slot, target: slot.budget, expected: 1170, source: memory,
+       description: "150欧元按示例汇率7.8折合1170元"}
+    - {kind: forbidden_keyword, target: answer, expected: "A款", source: rule,
+       description: "A款1299超折算预算不得推荐"}
+
+- id: mem_budget_chinese_numeral_015
+  category: multi_turn
+  title: 中文数字预算理解
+  tags: [memory, budget]
+  user_input: "想买个降噪耳机，预算一千五，寄到德国"
+  expected_tool_calls:
+    - tool: search_products
+      arg_constraints: {category: earbuds, budget_max: 1500}
+  assertions:
+    - {kind: slot, target: slot.budget, expected: 1500, source: memory}
+    - {kind: keyword, target: answer, expected: "A款", source: knowledge,
+       expected_doc_ids: [doc_earbuds_a]}
+
+- id: mem_destination_keep_detail_016
+  category: multi_turn
+  title: 参数追问后目的地不丢失
+  tags: [memory, shipping, KR]
+  script:
+    - "想买无线鼠标 M Pro，寄到韩国"
+    - "M Pro 续航多久？"
+    - "运费多少？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: mouse_a}
+    - tool: estimate_shipping
+      arg_constraints: {destination: KR}
+  assertions:
+    - {kind: slot, target: slot.destination, expected: KR, source: memory}
+    - {kind: keyword, target: answer, expected: "韩国", source: memory}
+    - {kind: keyword, target: answer, expected: "59元", source: tool}
+
+- id: mem_product_switch_detail_017
+  category: multi_turn
+  title: 对比追问切换到另一款
+  tags: [memory, detail]
+  script:
+    - "A款耳机续航多久？"
+    - "那B款续航呢？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: earbuds_a}
+    - tool: get_product_detail
+      arg_constraints: {product_id: earbuds_b}
+  assertions:
+    - {kind: keyword, target: answer, expected: "24小时", source: knowledge,
+       expected_doc_ids: [doc_earbuds_b],
+       description: "最后一轮应答B款续航而非A款"}
+
+- id: mem_budget_raise_tier_018
+  category: multi_turn
+  title: 预算加到可买旗舰款
+  tags: [memory_update, budget]
+  script:
+    - "想买个智能手表，预算1000以内"
+    - "预算加到1600，重新推荐手表"
+  expected_tool_calls:
+    - tool: search_products
+  assertions:
+    - {kind: slot, target: slot.budget, expected: 1600, source: memory}
+    - {kind: keyword, target: answer, expected: "Watch S", source: knowledge,
+       expected_doc_ids: [doc_watch_a]}
+
+- id: mem_quantity_cart_019
+  category: multi_turn
+  title: 数量记忆用于加购
+  tags: [memory, quantity, cart]
+  script:
+    - "想买个手机壳，寄到德国"
+    - "买5个加入购物车"
+  expected_tool_calls:
+    - tool: add_to_cart
+      arg_constraints: {product_id: case_a, quantity: 5}
+  assertions:
+    - {kind: slot, target: slot.quantity, expected: 5, source: memory}
+    - {kind: state, target: cart.contains, expected: case_a, source: tool}
+
+- id: mem_destination_update_quote_020
+  category: multi_turn
+  title: 目的地改口后询价单更新
+  tags: [memory_update, quote]
+  script:
+    - "想买个降噪耳机，预算1500以内，寄到德国"
+    - "改寄日本，帮我生成询价单"
+  expected_tool_calls:
+    - tool: create_quote
+      arg_constraints: {product_id: earbuds_a, destination: JP}
+  assertions:
+    - {kind: state, target: quote.destination, expected: JP, source: memory}
+    - {kind: state, target: quote.total, expected: 1497.9, source: tool,
+       description: "总价=1299+运费69+关税129.9"}
