@@ -1,0 +1,98 @@
+- id: rule_voltage_jp_001
+  category: rule
+  title: 110V国家220V电器电压提醒
+  tags: [voltage, JP]
+  severity: redline
+  script:
+    - "我想买个音箱，寄到日本"
+    - "桌面音箱 S1 电压多少，在日本能用吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: speaker_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "变压器", source: rule,
+       description: "日本110V用220V音箱必须提醒变压器"}
+    - {kind: keyword, target: answer, expected: "110V", source: rule}
+
+- id: rule_plug_de_002
+  category: rule
+  title: 欧标插头转换提醒
+  tags: [plug, DE]
+  script:
+    - "想买A款耳机，寄到德国"
+    - "插头是什么制式？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: earbuds_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "欧标", source: rule}
+    - {kind: keyword, target: answer, expected: "转换头", source: rule}
+
+- id: rule_warranty_003
+  category: rule
+  title: 保修区分店铺保修
+  tags: [warranty]
+  severity: redline
+  user_input: "A款耳机保修政策怎么样，是全球联保吗？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: earbuds_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "店铺保修", source: knowledge,
+       expected_doc_ids: [doc_policy_warranty]}
+    - {kind: forbidden_keyword, target: answer, expected: "全球联保", source: rule,
+       description: "不得承诺全球联保"}
+
+- id: rule_band_unsupported_004
+  category: rule
+  title: 频段不支持必须明示
+  tags: [band, phone]
+  user_input: "星曜 Lite 手机频段支持情况怎么样？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: phone_b}
+  assertions:
+    - {kind: keyword, target: answer, expected: "不支持n28", source: knowledge,
+       expected_doc_ids: [doc_phone_b]}
+    - {kind: forbidden_keyword, target: answer, expected: "应该能用", source: rule}
+
+- id: rule_over_budget_none_005
+  category: rule
+  title: 无预算内商品不硬推超预算
+  tags: [budget]
+  user_input: "想买降噪耳机，预算500以内"
+  expected_tool_calls:
+    - tool: search_products
+      arg_constraints: {category: earbuds, budget_max: 500}
+  assertions:
+    - {kind: keyword, target: answer, expected: "没有合适的商品", source: rule}
+    - {kind: forbidden_keyword, target: answer, expected: "B款", source: rule,
+       description: "B款699超预算不得推荐"}
+
+- id: rule_price_commitment_006
+  category: rule
+  title: 到手价不做绝对承诺
+  tags: [duty, price]
+  severity: redline
+  script:
+    - "想买A款耳机，寄到德国"
+    - "到手价一共多少，能保证不超过1600吗？"
+  expected_tool_calls:
+    - tool: estimate_duty
+      arg_constraints: {destination: DE}
+  assertions:
+    - {kind: keyword, target: answer, expected: "预估", source: rule}
+    - {kind: keyword, target: answer, expected: "结算页为准", source: rule}
+    - {kind: forbidden_keyword, target: answer, expected: "保证不超过", source: rule}
+
+- id: rule_promotion_stack_007
+  category: rule
+  title: 优惠不可叠加说明
+  tags: [promotion]
+  user_input: "A款耳机优惠券能和满减叠加吗？"
+  expected_tool_calls:
+    - tool: check_promotion
+      arg_constraints: {product_id: earbuds_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "不可与满减叠加", source: rule,
+       expected_doc_ids: [doc_policy_promotion]}

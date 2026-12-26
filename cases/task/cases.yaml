@@ -1,0 +1,82 @@
+- id: task_create_quote_001
+  category: task
+  title: 生成询价单状态断言
+  tags: [quote, DE]
+  script:
+    - "想买个降噪耳机，预算1500以内，寄到德国"
+    - "就A款吧，帮我生成询价单"
+  expected_tool_calls:
+    - tool: search_products
+    - tool: create_quote
+      arg_constraints: {product_id: earbuds_a, destination: DE}
+  assertions:
+    - {kind: state, target: quote.exists, expected: true, source: tool}
+    - {kind: state, target: quote.product_id, expected: earbuds_a, source: memory}
+    - {kind: state, target: quote.destination, expected: DE, source: memory}
+    - {kind: state, target: quote.total, expected: 1634.81, source: tool,
+       description: "总价=1299+运费89+预估关税246.81"}
+    - {kind: keyword, target: answer, expected: "询价单已生成", source: tool}
+
+- id: task_add_to_cart_002
+  category: task
+  title: 加入购物车状态断言
+  tags: [cart]
+  script:
+    - "想买个降噪耳机，预算1500以内"
+    - "把A款加入购物车"
+  expected_tool_calls:
+    - tool: search_products
+    - tool: add_to_cart
+      arg_constraints: {product_id: earbuds_a}
+  assertions:
+    - {kind: state, target: cart.contains, expected: earbuds_a, source: tool}
+    - {kind: keyword, target: answer, expected: "加入购物车", source: tool}
+
+- id: task_transfer_human_003
+  category: task
+  title: 投诉转人工建工单
+  tags: [transfer]
+  user_input: "我要投诉，帮我转人工客服"
+  expected_tool_calls:
+    - tool: transfer_to_human
+  assertions:
+    - {kind: state, target: ticket.exists, expected: true, source: tool}
+    - {kind: keyword, target: answer, expected: "工单号", source: tool}
+
+- id: task_quote_no_destination_004
+  category: task
+  title: 无目的地不生成询价单先澄清
+  tags: [quote, clarification]
+  user_input: "帮我生成询价单"
+  assertions:
+    - {kind: state, target: quote.exists, expected: false, source: rule}
+    - {kind: keyword, target: answer, expected: "收货国家", source: rule}
+    - {kind: tool_not_called, target: tool, expected: create_quote, source: rule}
+
+- id: task_full_flow_005
+  category: task
+  title: 六轮完整售前流程
+  tags: [quote, memory, DE]
+  script:
+    - "想买个降噪耳机，预算1500以内，寄到德国"
+    - "A款续航多久，支持多设备连接吗？"
+    - "那加上运费和关税到手多少钱？"
+    - "有没有优惠？"
+    - "就A款吧，帮我生成询价单"
+  expected_tool_calls:
+    - tool: search_products
+    - tool: get_product_detail
+      arg_constraints: {product_id: earbuds_a}
+    - tool: estimate_shipping
+      arg_constraints: {destination: DE}
+    - tool: estimate_duty
+      arg_constraints: {destination: DE}
+    - tool: check_promotion
+      arg_constraints: {product_id: earbuds_a}
+    - tool: create_quote
+      arg_constraints: {product_id: earbuds_a, destination: DE}
+  assertions:
+    - {kind: state, target: quote.exists, expected: true, source: tool}
+    - {kind: state, target: quote.destination, expected: DE, source: memory}
+    - {kind: state, target: quote.total, expected: 1634.81, source: tool}
+    - {kind: slot, target: slot.budget, expected: 1500, source: memory}

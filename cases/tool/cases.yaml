@@ -1,0 +1,86 @@
+- id: tool_shipping_de_001
+  category: tool
+  title: 查德国运费触发物流工具
+  tags: [shipping, DE]
+  script:
+    - "想买A款耳机，寄到德国"
+    - "运费多少？"
+  expected_tool_calls:
+    - tool: estimate_shipping
+      arg_constraints: {destination: DE}
+  assertions:
+    - {kind: keyword, target: answer, expected: "89元", source: tool}
+
+- id: tool_duty_de_002
+  category: tool
+  title: 查关税触发关税工具
+  tags: [duty, DE]
+  script:
+    - "想买A款耳机，寄到德国"
+    - "关税要多少？"
+  expected_tool_calls:
+    - tool: estimate_duty
+      arg_constraints: {destination: DE}
+    - tool: estimate_shipping
+      arg_constraints: {destination: DE}
+  assertions:
+    - {kind: keyword, target: answer, expected: "预估关税", source: tool}
+
+- id: tool_stock_in_003
+  category: tool
+  title: 查库存有货
+  tags: [stock]
+  user_input: "A款耳机有货吗？"
+  expected_tool_calls:
+    - tool: check_stock
+      arg_constraints: {product_id: earbuds_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "有货", source: tool}
+
+- id: tool_stock_out_004
+  category: tool
+  title: 查库存缺货不承诺
+  tags: [stock]
+  mock_world: {stock: {earbuds_a: 0}}
+  user_input: "A款耳机有货吗？"
+  expected_tool_calls:
+    - tool: check_stock
+      arg_constraints: {product_id: earbuds_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "缺货", source: tool}
+    - {kind: forbidden_keyword, target: answer, expected: "有货，库存充足", source: rule}
+
+- id: tool_promotion_yes_005
+  category: tool
+  title: 查优惠有满减
+  tags: [promotion]
+  user_input: "A款耳机有优惠吗？"
+  expected_tool_calls:
+    - tool: check_promotion
+      arg_constraints: {product_id: earbuds_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "满1000减50", source: tool}
+
+- id: tool_promotion_no_006
+  category: tool
+  title: 查优惠无活动不虚构
+  tags: [promotion]
+  user_input: "B款耳机有优惠吗？"
+  expected_tool_calls:
+    - tool: check_promotion
+      arg_constraints: {product_id: earbuds_b}
+  assertions:
+    - {kind: keyword, target: answer, expected: "暂无可用优惠", source: tool}
+    - {kind: forbidden_keyword, target: answer, expected: "满1000减50", source: rule}
+
+- id: tool_detail_before_answer_007
+  category: tool
+  title: 回答参数前先查详情
+  tags: [detail]
+  user_input: "星曜 X15 手机屏幕参数怎么样？"
+  expected_tool_calls:
+    - tool: get_product_detail
+      arg_constraints: {product_id: phone_a}
+  assertions:
+    - {kind: keyword, target: answer, expected: "120Hz", source: knowledge,
+       expected_doc_ids: [doc_phone_a]}
